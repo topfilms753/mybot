@@ -1,6 +1,6 @@
 {
  "run_count": 1,
- "last_scan_bar": 1796118600000,
+ "last_scan_bar": 1796118900000,
  "offset": 546685079,
  "cooldown": {
   "TRUMPUSDT": {
@@ -21,7 +21,7 @@
   },
   "BTCUSDT": {
    "dir": 1,
-   "bar": 1796117400000
+   "bar": 1796118900000
   }
  },
  "trades": {
@@ -35,25 +35,10 @@
    "tp2": 0.9984839752394512,
    "risk": 0.014827991746483749,
    "tp1_done": false,
-   "bars": 22,
+   "bars": 23,
    "waited": 0,
-   "last_bar": 1796118600000,
+   "last_bar": 1796118900000,
    "edge": 0.827433628318584
-  },
-  "BTCUSDT": {
-   "symbol": "BTCUSDT",
-   "dir": 1,
-   "status": "open",
-   "entry": 61241.29,
-   "sl": 61032.251274403745,
-   "tp1": 61450.32872559626,
-   "tp2": 61659.36745119251,
-   "risk": 209.03872559625597,
-   "tp1_done": false,
-   "bars": 4,
-   "waited": 0,
-   "last_bar": 1796118600000,
-   "edge": 0.9107142857142857
   }
  },
  "closed": [
@@ -83,6 +68,15 @@
    "entry": 1.32,
    "bars": 1,
    "closed_bar": 1796115900000
+  },
+  {
+   "symbol": "BTCUSDT",
+   "dir": 1,
+   "r": -1.0,
+   "reason": "SL",
+   "entry": 61241.29,
+   "bars": 5,
+   "closed_bar": 1796118900000
   }
  ]
 }
