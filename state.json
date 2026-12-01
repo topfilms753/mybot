@@ -1,6 +1,6 @@
 {
  "run_count": 1,
- "last_scan_bar": 1796130300000,
+ "last_scan_bar": 1796130600000,
  "offset": 546685080,
  "cooldown": {
   "TRUMPUSDT": {
@@ -29,26 +29,10 @@
   },
   "NVDABUSDT": {
    "dir": 1,
-   "bar": 1796128200000
+   "bar": 1796130600000
   }
  },
- "trades": {
-  "NVDABUSDT": {
-   "symbol": "NVDABUSDT",
-   "dir": 1,
-   "status": "open",
-   "entry": 159.31,
-   "sl": 158.23566968330235,
-   "tp1": 160.38433031669766,
-   "tp2": 161.4586606333953,
-   "risk": 1.0743303166976546,
-   "tp1_done": false,
-   "bars": 7,
-   "waited": 0,
-   "last_bar": 1796130300000,
-   "edge": 0.9173333333333333
-  }
- },
+ "trades": {},
  "closed": [
   {
    "symbol": "TRUMPUSDT",
@@ -103,6 +87,15 @@
    "entry": 70.58,
    "bars": 8,
    "closed_bar": 1796125500000
+  },
+  {
+   "symbol": "NVDABUSDT",
+   "dir": 1,
+   "r": -1.0,
+   "reason": "SL",
+   "entry": 159.31,
+   "bars": 8,
+   "closed_bar": 1796130600000
   }
  ]
 }
