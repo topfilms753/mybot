@@ -1,11 +1,11 @@
 {
  "run_count": 2,
- "last_scan_bar": 1796133600000,
+ "last_scan_bar": 1796137200000,
  "offset": 546685082,
  "cooldown": {
   "TRUMPUSDT": {
-   "dir": -1,
-   "bar": 1796115900000
+   "dir": 1,
+   "bar": 1796137200000
   },
   "SUIUSDT": {
    "dir": -1,
@@ -47,10 +47,25 @@
    "tp2": 0.11885319490277735,
    "risk": 0.003384398300925781,
    "tp1_done": false,
-   "bars": 1,
+   "bars": 2,
    "waited": 0,
-   "last_bar": 1796133600000,
+   "last_bar": 1796137200000,
    "edge": 0.8198198198198199
+  },
+  "TRUMPUSDT": {
+   "symbol": "TRUMPUSDT",
+   "dir": 1,
+   "status": "open",
+   "entry": 1.022,
+   "sl": 0.9555400082330009,
+   "tp1": 1.1216899876504987,
+   "tp2": 1.2213799753009975,
+   "risk": 0.06645999176699913,
+   "tp1_done": false,
+   "bars": 0,
+   "waited": 0,
+   "last_bar": 1796137200000,
+   "edge": 0.8148148148148148
   }
  },
  "closed": [
