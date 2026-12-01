@@ -1,67 +1,49 @@
 {
  "run_count": 1,
- "last_scan_bar": 1795996800000,
- "offset": 0,
+ "last_scan_bar": 1796115900000,
+ "offset": 546685076,
  "cooldown": {
   "TRUMPUSDT": {
    "dir": -1,
-   "bar": 1795996800000
+   "bar": 1796115900000
   },
   "SUIUSDT": {
    "dir": -1,
-   "bar": 1795996800000
+   "bar": 1796115900000
   },
   "EULUSDT": {
    "dir": 1,
-   "bar": 1795996800000
+   "bar": 1796115900000
   }
  },
- "trades": {
-  "TRUMPUSDT": {
+ "trades": {},
+ "closed": [
+  {
    "symbol": "TRUMPUSDT",
    "dir": -1,
-   "status": "open",
+   "r": -0.154,
+   "reason": "TIME",
    "entry": 0.747,
-   "sl": 0.9350171742384269,
-   "tp1": 0.46497423864235965,
-   "tp2": 0.1829484772847193,
-   "risk": 0.1880171742384269,
-   "tp1_done": false,
-   "bars": 0,
-   "waited": 0,
-   "last_bar": 1795996800000,
-   "edge": -0.9112149532710281
+   "bars": 397,
+   "closed_bar": 1796115900000
   },
-  "SUIUSDT": {
+  {
    "symbol": "SUIUSDT",
    "dir": -1,
-   "status": "open",
+   "r": -0.109,
+   "reason": "FLIP",
    "entry": 0.6704,
-   "sl": 0.7721351700703804,
-   "tp1": 0.5177972448944295,
-   "tp2": 0.36519448978885893,
-   "risk": 0.10173517007038035,
-   "tp1_done": false,
-   "bars": 0,
-   "waited": 0,
-   "last_bar": 1795996800000,
-   "edge": -0.8744292237442922
+   "bars": 397,
+   "closed_bar": 1796115900000
   },
-  "EULUSDT": {
+  {
    "symbol": "EULUSDT",
    "dir": 1,
-   "status": "open",
+   "r": -1.0,
+   "reason": "SL",
    "entry": 1.32,
-   "sl": 1.0635473637953146,
-   "tp1": 1.7046789543070284,
-   "tp2": 2.0893579086140566,
-   "risk": 0.2564526362046855,
-   "tp1_done": false,
-   "bars": 0,
-   "waited": 0,
-   "last_bar": 1795996800000,
-   "edge": 0.8157894736842105
+   "bars": 1,
+   "closed_bar": 1796115900000
   }
- },
- "closed": []
+ ]
 }
