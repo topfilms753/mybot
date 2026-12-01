@@ -1,6 +1,6 @@
 {
  "run_count": 1,
- "last_scan_bar": 1796118900000,
+ "last_scan_bar": 1796119200000,
  "offset": 546685079,
  "cooldown": {
   "TRUMPUSDT": {
@@ -17,30 +17,14 @@
   },
   "XRPUSDT": {
    "dir": 1,
-   "bar": 1796112000000
+   "bar": 1796119200000
   },
   "BTCUSDT": {
    "dir": 1,
    "bar": 1796118900000
   }
  },
- "trades": {
-  "XRPUSDT": {
-   "symbol": "XRPUSDT",
-   "dir": 1,
-   "status": "open",
-   "entry": 0.954,
-   "sl": 0.9391720082535162,
-   "tp1": 0.9762419876197256,
-   "tp2": 0.9984839752394512,
-   "risk": 0.014827991746483749,
-   "tp1_done": false,
-   "bars": 23,
-   "waited": 0,
-   "last_bar": 1796118900000,
-   "edge": 0.827433628318584
-  }
- },
+ "trades": {},
  "closed": [
   {
    "symbol": "TRUMPUSDT",
@@ -77,6 +61,15 @@
    "entry": 61241.29,
    "bars": 5,
    "closed_bar": 1796118900000
+  },
+  {
+   "symbol": "XRPUSDT",
+   "dir": 1,
+   "r": 0.378,
+   "reason": "TIME",
+   "entry": 0.954,
+   "bars": 24,
+   "closed_bar": 1796119200000
   }
  ]
 }
