@@ -1,6 +1,6 @@
 {
  "run_count": 1,
- "last_scan_bar": 1796123100000,
+ "last_scan_bar": 1796123400000,
  "offset": 546685080,
  "cooldown": {
   "TRUMPUSDT": {
@@ -39,9 +39,9 @@
    "tp2": 71.35844680765747,
    "risk": 0.389223403828737,
    "tp1_done": false,
-   "bars": 0,
+   "bars": 1,
    "waited": 0,
-   "last_bar": 1796123100000,
+   "last_bar": 1796123400000,
    "edge": 0.9159891598915989
   }
  },
