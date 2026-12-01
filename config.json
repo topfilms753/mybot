@@ -1,6 +1,6 @@
 {
   "timeframe": "5m",
-  "profile": "scalp_5m",
+  "profile": "custom",
   "market": "spot",
   "quote_asset": "USDT",
   "max_symbols": 150,
@@ -49,7 +49,7 @@
   "chart_bars": 150,
   "utc_offset_hours": 5,
   "notify_startup": true,
-  "notify_scan_summary": true,
+  "notify_scan_summary": false,
   "notify_trade_updates": true,
   "scan_delay_sec": 20,
   "workers": 6,
