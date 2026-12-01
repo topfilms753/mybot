@@ -1,6 +1,6 @@
 {
  "run_count": 1,
- "last_scan_bar": 1796125200000,
+ "last_scan_bar": 1796125500000,
  "offset": 546685080,
  "cooldown": {
   "TRUMPUSDT": {
@@ -25,26 +25,10 @@
   },
   "HYPEUSDT": {
    "dir": 1,
-   "bar": 1796123100000
+   "bar": 1796125500000
   }
  },
- "trades": {
-  "HYPEUSDT": {
-   "symbol": "HYPEUSDT",
-   "dir": 1,
-   "status": "open",
-   "entry": 70.58,
-   "sl": 70.19077659617126,
-   "tp1": 70.96922340382874,
-   "tp2": 71.35844680765747,
-   "risk": 0.389223403828737,
-   "tp1_done": false,
-   "bars": 7,
-   "waited": 0,
-   "last_bar": 1796125200000,
-   "edge": 0.9159891598915989
-  }
- },
+ "trades": {},
  "closed": [
   {
    "symbol": "TRUMPUSDT",
@@ -90,6 +74,15 @@
    "entry": 0.954,
    "bars": 24,
    "closed_bar": 1796119200000
+  },
+  {
+   "symbol": "HYPEUSDT",
+   "dir": 1,
+   "r": -1.0,
+   "reason": "SL",
+   "entry": 70.58,
+   "bars": 8,
+   "closed_bar": 1796125500000
   }
  ]
 }
