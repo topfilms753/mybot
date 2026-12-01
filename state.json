@@ -1,7 +1,7 @@
 {
  "run_count": 1,
- "last_scan_bar": 1796114700000,
- "offset": 546685077,
+ "last_scan_bar": 1796112000000,
+ "offset": 546685078,
  "cooldown": {
   "TRUMPUSDT": {
    "dir": -1,
@@ -14,9 +14,29 @@
   "EULUSDT": {
    "dir": 1,
    "bar": 1796115900000
+  },
+  "XRPUSDT": {
+   "dir": 1,
+   "bar": 1796112000000
   }
  },
- "trades": {},
+ "trades": {
+  "XRPUSDT": {
+   "symbol": "XRPUSDT",
+   "dir": 1,
+   "status": "open",
+   "entry": 0.954,
+   "sl": 0.9391720082535162,
+   "tp1": 0.9762419876197256,
+   "tp2": 0.9984839752394512,
+   "risk": 0.014827991746483749,
+   "tp1_done": false,
+   "bars": 0,
+   "waited": 0,
+   "last_bar": 1796112000000,
+   "edge": 0.827433628318584
+  }
+ },
  "closed": [
   {
    "symbol": "TRUMPUSDT",
