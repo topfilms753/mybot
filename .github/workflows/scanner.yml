@@ -1,0 +1,90 @@
+name: Markov Regime Scanner
+
+on:
+  workflow_dispatch:
+    inputs:
+      force_start:
+        description: "Включить бота, если он был остановлен командой /stop"
+        type: boolean
+        default: false
+  push:
+    branches: [main]   # любой коммит в main тоже запускает бота (удобно для проверки)
+  schedule:
+    # Страховка: если цепочка перезапусков вдруг оборвётся — запустит заново (раз в 6 часов)
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: write   # сохранять state.json / config.json
+  actions: write    # запускать следующий запуск самого себя
+
+# Одновременно работает только один запуск; следующий ждёт в очереди и стартует сразу после предыдущего
+concurrency:
+  group: markov-scanner
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    outputs:
+      start: ${{ steps.start.outputs.ts }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Remember start time
+        id: start
+        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run bot (работает ~5 ч 40 мин)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_ADMIN_ID: ${{ secrets.TELEGRAM_ADMIN_ID }}
+          FORCE_START: ${{ github.event.inputs.force_start }}
+        run: python bot.py
+
+      - name: Save state
+        if: always()
+        run: python bot.py --save
+
+  # Отдельная задача: срабатывает при ЛЮБОМ исходе (успех, ошибка, отмена, потеря сервера)
+  restart:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Start next run (бесконечный цикл)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          START_TS: ${{ needs.run.outputs.start || '0' }}
+        run: |
+          ELAPSED=$(( $(date +%s) - START_TS ))
+          echo "Результат run: ${{ needs.run.result }}, длился ${ELAPSED} сек"
+          WANT=$(python3 -c "import json;c=json.load(open('config.json'));print('yes' if c.get('enabled',True) and c.get('auto_restart',True) else 'no')")
+          if [ "$WANT" != "yes" ]; then
+            echo "Автоперезапуск выключен (enabled/auto_restart = false)"
+            exit 0
+          fi
+          if [ "$ELAPSED" -lt 1200 ]; then sleep 300; else sleep 20; fi
+          for i in 1 2 3; do
+            if gh workflow run scanner.yml --ref "${{ github.ref_name }}"; then
+              echo "Следующий запуск создан"
+              exit 0
+            fi
+            echo "Не получилось создать запуск, попытка $i"
+            sleep 15
+          done
+          exit 1
