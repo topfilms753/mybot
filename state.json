@@ -1,7 +1,7 @@
 {
  "run_count": 1,
- "last_scan_bar": 1796133300000,
- "offset": 546685080,
+ "last_scan_bar": 1796130000000,
+ "offset": 546685082,
  "cooldown": {
   "TRUMPUSDT": {
    "dir": -1,
@@ -30,9 +30,29 @@
   "NVDABUSDT": {
    "dir": 1,
    "bar": 1796130600000
+  },
+  "ENAUSDT": {
+   "dir": 1,
+   "bar": 1796130000000
   }
  },
- "trades": {},
+ "trades": {
+  "ENAUSDT": {
+   "symbol": "ENAUSDT",
+   "dir": 1,
+   "status": "open",
+   "entry": 0.1087,
+   "sl": 0.10531560169907422,
+   "tp1": 0.11377659745138868,
+   "tp2": 0.11885319490277735,
+   "risk": 0.003384398300925781,
+   "tp1_done": false,
+   "bars": 0,
+   "waited": 0,
+   "last_bar": 1796130000000,
+   "edge": 0.8198198198198199
+  }
+ },
  "closed": [
   {
    "symbol": "TRUMPUSDT",
