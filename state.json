@@ -1,6 +1,6 @@
 {
  "run_count": 1,
- "last_scan_bar": 1796122800000,
+ "last_scan_bar": 1796123100000,
  "offset": 546685080,
  "cooldown": {
   "TRUMPUSDT": {
@@ -22,9 +22,29 @@
   "BTCUSDT": {
    "dir": 1,
    "bar": 1796118900000
+  },
+  "HYPEUSDT": {
+   "dir": 1,
+   "bar": 1796123100000
   }
  },
- "trades": {},
+ "trades": {
+  "HYPEUSDT": {
+   "symbol": "HYPEUSDT",
+   "dir": 1,
+   "status": "open",
+   "entry": 70.58,
+   "sl": 70.19077659617126,
+   "tp1": 70.96922340382874,
+   "tp2": 71.35844680765747,
+   "risk": 0.389223403828737,
+   "tp1_done": false,
+   "bars": 0,
+   "waited": 0,
+   "last_bar": 1796123100000,
+   "edge": 0.9159891598915989
+  }
+ },
  "closed": [
   {
    "symbol": "TRUMPUSDT",
