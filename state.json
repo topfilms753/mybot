@@ -1,6 +1,6 @@
 {
  "run_count": 3,
- "last_scan_bar": 1796162400000,
+ "last_scan_bar": 1796166000000,
  "offset": 546685082,
  "cooldown": {
   "TRUMPUSDT": {
@@ -34,9 +34,29 @@
   "ENAUSDT": {
    "dir": 1,
    "bar": 1796162400000
+  },
+  "WLFIUSDT": {
+   "dir": 1,
+   "bar": 1796166000000
   }
  },
- "trades": {},
+ "trades": {
+  "WLFIUSDT": {
+   "symbol": "WLFIUSDT",
+   "dir": 1,
+   "status": "open",
+   "entry": 0.0142,
+   "sl": 0.0129059478155281,
+   "tp1": 0.01614107827670785,
+   "tp2": 0.0180821565534157,
+   "risk": 0.0012940521844719,
+   "tp1_done": false,
+   "bars": 0,
+   "waited": 0,
+   "last_bar": 1796166000000,
+   "edge": 0.7424242424242424
+  }
+ },
  "closed": [
   {
    "symbol": "TRUMPUSDT",
