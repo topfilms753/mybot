@@ -1,6 +1,6 @@
 {
- "run_count": 5,
- "last_scan_bar": 1796198400000,
+ "run_count": 6,
+ "last_scan_bar": 1796212800000,
  "offset": 546685090,
  "cooldown": {
   "TRUMPUSDT": {
@@ -45,11 +45,11 @@
   },
   "XAUTUSDT": {
    "dir": -1,
-   "bar": 1796155200000
+   "bar": 1796212800000
   },
   "PAXGUSDT": {
    "dir": -1,
-   "bar": 1796169600000
+   "bar": 1796212800000
   },
   "MUBUSDT": {
    "dir": 1,
@@ -67,40 +67,10 @@
    "tp2": 23.374661519384034,
    "risk": 6.611779493538656,
    "tp1_done": false,
-   "bars": 3,
+   "bars": 4,
    "waited": 0,
-   "last_bar": 1796198400000,
+   "last_bar": 1796212800000,
    "edge": -0.90234375
-  },
-  "XAUTUSDT": {
-   "symbol": "XAUTUSDT",
-   "dir": -1,
-   "status": "open",
-   "entry": 3592.99,
-   "sl": 3650.8004600638023,
-   "tp1": 3506.274309904296,
-   "tp2": 3419.558619808592,
-   "risk": 57.810460063802566,
-   "tp1_done": false,
-   "bars": 3,
-   "waited": 0,
-   "last_bar": 1796198400000,
-   "edge": -0.8294573643410853
-  },
-  "PAXGUSDT": {
-   "symbol": "PAXGUSDT",
-   "dir": -1,
-   "status": "open",
-   "entry": 3585.05,
-   "sl": 3648.214616641375,
-   "tp1": 3490.303075037938,
-   "tp2": 3395.556150075876,
-   "risk": 63.16461664137478,
-   "tp1_done": false,
-   "bars": 2,
-   "waited": 0,
-   "last_bar": 1796198400000,
-   "edge": -0.8351063829787234
   },
   "MUBUSDT": {
    "symbol": "MUBUSDT",
@@ -112,9 +82,9 @@
    "tp2": 825.0220839703834,
    "risk": 37.157361323461146,
    "tp1_done": false,
-   "bars": 1,
+   "bars": 2,
    "waited": 0,
-   "last_bar": 1796198400000,
+   "last_bar": 1796212800000,
    "edge": 0.8580858085808581
   }
  },
@@ -226,6 +196,24 @@
    "entry": 0.0142,
    "bars": 2,
    "closed_bar": 1796155200000
+  },
+  {
+   "symbol": "XAUTUSDT",
+   "dir": -1,
+   "r": -1.0,
+   "reason": "SL",
+   "entry": 3592.99,
+   "bars": 4,
+   "closed_bar": 1796212800000
+  },
+  {
+   "symbol": "PAXGUSDT",
+   "dir": -1,
+   "r": -1.0,
+   "reason": "SL",
+   "entry": 3585.05,
+   "bars": 3,
+   "closed_bar": 1796212800000
   }
  ]
 }
