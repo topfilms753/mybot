@@ -1,7 +1,7 @@
 {
- "run_count": 3,
- "last_scan_bar": 1796173200000,
- "offset": 546685082,
+ "run_count": 4,
+ "last_scan_bar": 1796155200000,
+ "offset": 546685087,
  "cooldown": {
   "TRUMPUSDT": {
    "dir": 1,
@@ -37,24 +37,47 @@
   },
   "WLFIUSDT": {
    "dir": 1,
-   "bar": 1796166000000
+   "bar": 1796155200000
+  },
+  "SOXSBUSDT": {
+   "dir": -1,
+   "bar": 1796155200000
+  },
+  "XAUTUSDT": {
+   "dir": -1,
+   "bar": 1796155200000
   }
  },
  "trades": {
-  "WLFIUSDT": {
-   "symbol": "WLFIUSDT",
-   "dir": 1,
+  "SOXSBUSDT": {
+   "symbol": "SOXSBUSDT",
+   "dir": -1,
    "status": "open",
-   "entry": 0.0142,
-   "sl": 0.0129059478155281,
-   "tp1": 0.01614107827670785,
-   "tp2": 0.0180821565534157,
-   "risk": 0.0012940521844719,
+   "entry": 43.21,
+   "sl": 49.821779493538656,
+   "tp1": 33.29233075969202,
+   "tp2": 23.374661519384034,
+   "risk": 6.611779493538656,
    "tp1_done": false,
-   "bars": 2,
+   "bars": 0,
    "waited": 0,
-   "last_bar": 1796173200000,
-   "edge": 0.7424242424242424
+   "last_bar": 1796155200000,
+   "edge": -0.90234375
+  },
+  "XAUTUSDT": {
+   "symbol": "XAUTUSDT",
+   "dir": -1,
+   "status": "open",
+   "entry": 3592.99,
+   "sl": 3650.8004600638023,
+   "tp1": 3506.274309904296,
+   "tp2": 3419.558619808592,
+   "risk": 57.810460063802566,
+   "tp1_done": false,
+   "bars": 0,
+   "waited": 0,
+   "last_bar": 1796155200000,
+   "edge": -0.8294573643410853
   }
  },
  "closed": [
@@ -156,6 +179,15 @@
    "entry": 0.9528,
    "bars": 5,
    "closed_bar": 1796162400000
+  },
+  {
+   "symbol": "WLFIUSDT",
+   "dir": 1,
+   "r": 0.0,
+   "reason": "FLIP",
+   "entry": 0.0142,
+   "bars": 2,
+   "closed_bar": 1796155200000
   }
  ]
 }
