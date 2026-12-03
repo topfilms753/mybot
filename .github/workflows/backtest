@@ -10,6 +10,7 @@ on:
       models:  {description: "mps_a,mps_b,m1", default: "mps_a,mps_b,m1"}
       min_rr:  {description: "Мин. RR до TP1", default: "1.0"}
       fee:     {description: "Комиссия, % за сторону", default: "0.1"}
+      chat_id: {description: "Telegram chat id для отчёта (заполняет бот)", default: ""}
 
 jobs:
   backtest:
@@ -23,7 +24,7 @@ jobs:
       - name: Run backtest
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          BT_CHAT_ID: ${{ secrets.BT_CHAT_ID }}     # необязательно: ваш chat id, чтобы отчёт пришёл в Telegram
+          BT_CHAT_ID: ${{ inputs.chat_id || secrets.BT_CHAT_ID }}
         run: |
           python backtest.py --symbols "${{ inputs.symbols }}" --days "${{ inputs.days }}" --tfs "${{ inputs.tfs }}" \
             --ltf-mode "${{ inputs.ltf_mode }}" --models "${{ inputs.models }}" --min-rr "${{ inputs.min_rr }}" \
