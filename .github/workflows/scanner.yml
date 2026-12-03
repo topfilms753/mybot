@@ -1,90 +1,61 @@
-name: Markov Regime Scanner
+name: CRT Bot
 
 on:
   workflow_dispatch:
-    inputs:
-      force_start:
-        description: "Включить бота, если он был остановлен командой /stop"
-        type: boolean
-        default: false
-  push:
-    branches: [main]   # любой коммит в main тоже запускает бота (удобно для проверки)
   schedule:
-    # Страховка: если цепочка перезапусков вдруг оборвётся — запустит заново (раз в 6 часов)
-    - cron: "17 */6 * * *"
+    - cron: "*/30 * * * *"   # страховка: если цепочка вдруг прервалась, бот поднимется сам
 
 permissions:
-  contents: write   # сохранять state.json / config.json
-  actions: write    # запускать следующий запуск самого себя
-
-# Одновременно работает только один запуск; следующий ждёт в очереди и стартует сразу после предыдущего
-concurrency:
-  group: markov-scanner
-  cancel-in-progress: false
+  contents: write   # сохранять настройки (state.json) в репозиторий
+  actions: write    # запускать следующий workflow
 
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
-    outputs:
-      start: ${{ steps.start.outputs.ts }}
+    timeout-minutes: 357
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Remember start time
-        id: start
-        run: echo "ts=$(date +%s)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Run bot (работает ~5 ч 40 мин)
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          TELEGRAM_ADMIN_ID: ${{ secrets.TELEGRAM_ADMIN_ID }}
-          FORCE_START: ${{ github.event.inputs.force_start }}
-        run: python bot.py
-
-      - name: Save state
-        if: always()
-        run: python bot.py --save
-
-  # Отдельная задача: срабатывает при ЛЮБОМ исходе (успех, ошибка, отмена, потеря сервера)
-  restart:
-    needs: run
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-
-      - name: Start next run (бесконечный цикл)
+      - name: Guard (страховочный запуск не дублирует работающий бот)
+        id: guard
         env:
           GH_TOKEN: ${{ github.token }}
-          START_TS: ${{ needs.run.outputs.start || '0' }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          ELAPSED=$(( $(date +%s) - START_TS ))
-          echo "Результат run: ${{ needs.run.result }}, длился ${ELAPSED} сек"
-          WANT=$(python3 -c "import json;c=json.load(open('config.json'));print('yes' if c.get('enabled',True) and c.get('auto_restart',True) else 'no')")
-          if [ "$WANT" != "yes" ]; then
-            echo "Автоперезапуск выключен (enabled/auto_restart = false)"
-            exit 0
+          echo "START=$(date +%s)" >> "$GITHUB_ENV"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            others=$(gh run list --workflow crt-bot.yml --limit 30 --json databaseId,status \
+              -q "[.[] | select(.status==\"in_progress\" or .status==\"queued\") | select(.databaseId != ${{ github.run_id }})] | length")
+            echo "other active runs: $others"
+            if [ "$others" != "0" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
           fi
-          if [ "$ELAPSED" -lt 1200 ]; then sleep 300; else sleep 20; fi
-          for i in 1 2 3; do
-            if gh workflow run scanner.yml --ref "${{ github.ref_name }}"; then
-              echo "Следующий запуск создан"
-              exit 0
-            fi
-            echo "Не получилось создать запуск, попытка $i"
-            sleep 15
-          done
-          exit 1
+
+      - uses: actions/checkout@v4
+        if: steps.guard.outputs.skip != 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.guard.outputs.skip != 'true'
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        if: steps.guard.outputs.skip != 'true'
+        run: pip install -r requirements.txt
+
+      - name: Run bot (5h45m)
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          ALLOWED_IDS: ${{ secrets.ALLOWED_IDS }}
+          RUN_HOURS: "5.75"
+          TZ_OFFSET: "5"
+        run: python crt_bot.py
+
+      - name: Start next run
+        if: ${{ !cancelled() && steps.guard.outputs.skip != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          elapsed=$(( $(date +%s) - START ))
+          if [ "$elapsed" -lt 600 ]; then echo "short run (crash?), wait 5 min"; sleep 300; fi
+          gh workflow run crt-bot.yml --ref "${{ github.ref_name }}"
