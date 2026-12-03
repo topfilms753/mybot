@@ -1,6 +1,6 @@
 {
  "run_count": 7,
- "last_scan_bar": 1796227200000,
+ "last_scan_bar": 1796241600000,
  "offset": 546685090,
  "cooldown": {
   "TRUMPUSDT": {
@@ -67,9 +67,9 @@
    "tp2": 23.374661519384034,
    "risk": 6.611779493538656,
    "tp1_done": false,
-   "bars": 5,
+   "bars": 6,
    "waited": 0,
-   "last_bar": 1796227200000,
+   "last_bar": 1796241600000,
    "edge": -0.90234375
   },
   "MUBUSDT": {
@@ -82,9 +82,9 @@
    "tp2": 825.0220839703834,
    "risk": 37.157361323461146,
    "tp1_done": false,
-   "bars": 3,
+   "bars": 4,
    "waited": 0,
-   "last_bar": 1796227200000,
+   "last_bar": 1796241600000,
    "edge": 0.8580858085808581
   }
  },
