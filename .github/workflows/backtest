@@ -1,0 +1,35 @@
+name: CRT Backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      symbols: {description: "Сколько монет (топ по объёму)", default: "20"}
+      days:    {description: "Сколько дней истории", default: "180"}
+      tfs:     {description: "CRT-таймфреймы через запятую (1h,4h,1d,1w)", default: "4h,1d"}
+      ltf_mode: {description: "fast / auto / slow", default: "auto"}
+      models:  {description: "mps_a,mps_b,m1", default: "mps_a,mps_b,m1"}
+      min_rr:  {description: "Мин. RR до TP1", default: "1.0"}
+      fee:     {description: "Комиссия, % за сторону", default: "0.1"}
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Run backtest
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          BT_CHAT_ID: ${{ secrets.BT_CHAT_ID }}     # необязательно: ваш chat id, чтобы отчёт пришёл в Telegram
+        run: |
+          python backtest.py --symbols "${{ inputs.symbols }}" --days "${{ inputs.days }}" --tfs "${{ inputs.tfs }}" \
+            --ltf-mode "${{ inputs.ltf_mode }}" --models "${{ inputs.models }}" --min-rr "${{ inputs.min_rr }}" \
+            --fee "${{ inputs.fee }}" --workers 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crt-backtest
+          path: bt_out/
