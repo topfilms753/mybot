@@ -84,7 +84,7 @@ START_TS = time.time()
 DEADLINE = START_TS + RUN_HOURS * 3600
 STOP = threading.Event()
 LOCK = threading.RLock()
-STATE = {"chats": {}, "sent": {}, "offset": 0}
+STATE = {"chats": {}, "sent": {}, "offset": 0, "trades": [], "tid": 0}
 DIRTY = {"v": False}
 UNIVERSE = {"syms": [], "ts": 0}
 LAST_SCAN = {}
@@ -102,7 +102,8 @@ def load_state():
     try:
         with open(STATE_FILE, "r", encoding="utf-8") as f:
             d = json.load(f)
-        STATE.update({"chats": d.get("chats", {}), "sent": d.get("sent", {}), "offset": d.get("offset", 0)})
+        STATE.update({"chats": d.get("chats", {}), "sent": d.get("sent", {}), "offset": d.get("offset", 0),
+                      "trades": d.get("trades", []), "tid": d.get("tid", 0)})
         log("state loaded:", len(STATE["chats"]), "chats,", len(STATE["sent"]), "sent")
     except FileNotFoundError:
         log("no state file, starting fresh")
@@ -114,6 +115,7 @@ def save_state():
     with LOCK:
         now = time.time()
         STATE["sent"] = {k: v for k, v in STATE["sent"].items() if now - v < 4 * 86400}
+        STATE["trades"] = [t for t in STATE["trades"] if t["status"] == "open" or now - (t.get("t_close") or now) < 90 * 86400]
         tmp = STATE_FILE + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(STATE, f, ensure_ascii=False)
@@ -799,6 +801,7 @@ def main_screen(ch):
     text = f"<b>🕯 CRT Scanner</b>\nСигналы по стратегии Candle Range Theory (Binance, USDT-пары)\n\nУведомления: {st}\n\n{summary(cfg)}"
     rows = [[b("⚙️ Настройки", "m:set"), b("🔍 Сканировать сейчас", "m:scan")],
             [b("⏸ Выключить" if ch.get("enabled") else "▶️ Включить", "m:tog"), b("📊 Статус", "m:stat")],
+            [b("📈 Мои сделки", "t:stat:0"), b("🧪 Бэктест", "m:bt")],
             [b("📖 О стратегии", "m:info")]]
     return text, kb(rows)
 
@@ -944,6 +947,7 @@ def dispatch(sigs):
                 mark_dirty()
             try:
                 deliver(int(cid), s)
+                register_trade(cid, s)
                 log("signal sent", s["key"], "->", cid)
             except Exception:
                 log("deliver error", traceback.format_exc()[-300:])
@@ -1031,6 +1035,184 @@ def manual_scan(chat_id):
         tg("sendMessage", chat_id=chat_id, text="⚠️ Ошибка при сканировании, попробуйте ещё раз.")
 
 
+
+# ----------------------------------------------------------------------------
+# ОТСЛЕЖИВАНИЕ СДЕЛОК И СТАТИСТИКА
+# ----------------------------------------------------------------------------
+def register_trade(cid, s):
+    with LOCK:
+        STATE["tid"] = STATE.get("tid", 0) + 1
+        t_open = s["trig_t"] + TFSEC[s["ltf"]]
+        STATE.setdefault("trades", []).append(dict(
+            id=STATE["tid"], chat=str(cid), key=s["key"], sym=s["sym"], side=s["side"], model=s["model"], tf=s["tf"], ltf=s["ltf"],
+            entry=s["entry"], sl=s["sl"], tp1=s["tp1"], tp2=s["tp2"], rr1=s["rr1"], rr2=s["rr2"], risk_pct=s["risk_pct"],
+            t_open=t_open, horizon=s["c2_open"] + 2 * TFSEC[s["tf"]], status="open", st=0, sl_cur=s["sl"], last_ts=t_open,
+            tp1_hit=False, r=None, t_close=None, outcome=None))
+        mark_dirty()
+
+
+def _close(tr, r, outcome, notes):
+    tr.update(status="closed", r=round(float(r), 3), outcome=outcome, t_close=int(time.time()))
+    d = "SHORT" if tr["side"] == "short" else "LONG"
+    ic = {"SL": "🛑 Стоп", "TP2": "🏁 TP2 достигнут", "TP1+BE": "➖ Безубыток после TP1", "TP1+timeout": "⏱ Время вышло (TP1 был)", "timeout": "⏱ Время вышло"}[outcome]
+    notes.append((tr["chat"], f"{ic} · <b>{esc(tr['sym'])}</b> {d} ({MODEL_NAME[tr['model']].split(' · ')[0]})\nИтог: <b>{tr['r']:+.2f}R</b> (без комиссий)"))
+
+
+def track_trade(tr):
+    now = time.time()
+    age = now - tr["t_open"]
+    itv = "1m" if age < 57600 else ("5m" if age < 280000 else "15m")
+    sec = TFSEC[itv]
+    k = None
+    try:
+        k = klines(tr["sym"], itv, limit=1000, start=tr["last_ts"], closed_only=True, now=now)
+    except Exception as e:
+        log("track fetch err", tr["sym"], str(e)[:80])
+        return
+    sg = 1 if tr["side"] == "short" else -1
+    notes = []
+    with LOCK:
+        if tr["status"] != "open":
+            return
+        e = sg * tr["entry"]
+        t1, t2 = sg * tr["tp1"], sg * tr["tp2"]
+        r1, r2 = tr["rr1"], tr["rr2"]
+        if k is not None:
+            h = k.h if sg == 1 else -k.l
+            l = k.l if sg == 1 else -k.h
+            for i in range(len(k)):
+                if int(k.t[i]) >= tr["horizon"]:
+                    break
+                tr["last_ts"] = int(k.t[i]) + sec
+                s_ = sg * tr["sl_cur"]
+                if tr["st"] == 0:
+                    if h[i] >= s_:
+                        _close(tr, -1.0, "SL", notes)
+                        break
+                    if l[i] <= t1:
+                        tr["st"], tr["tp1_hit"], tr["sl_cur"] = 1, True, tr["entry"]
+                        notes.append((tr["chat"], f"🎯 <b>TP1</b> достигнут · {esc(tr['sym'])} {'SHORT' if sg == 1 else 'LONG'}\n"
+                                                  f"Зафиксируйте часть позиции и перенесите стоп в безубыток ({fp(tr['entry'])}). Дальше цель TP2 {fp(tr['tp2'])}."))
+                        if l[i] <= t2:
+                            _close(tr, 0.5 * r1 + 0.5 * r2, "TP2", notes)
+                            break
+                else:
+                    if h[i] >= e:
+                        _close(tr, 0.5 * r1, "TP1+BE", notes)
+                        break
+                    if l[i] <= t2:
+                        _close(tr, 0.5 * r1 + 0.5 * r2, "TP2", notes)
+                        break
+        if tr["status"] == "open" and now >= tr["horizon"] + sec:
+            try:
+                px = float(bget("/api/v3/ticker/price", {"symbol": tr["sym"]})["price"])
+            except Exception:
+                px = None
+            if px:
+                rc = sg * (tr["entry"] - px) / abs(tr["sl"] - tr["entry"])
+                _close(tr, (0.5 * r1 + 0.5 * rc) if tr["tp1_hit"] else rc, "TP1+timeout" if tr["tp1_hit"] else "timeout", notes)
+        mark_dirty()
+    for cid, txt in notes:
+        tg("sendMessage", chat_id=int(cid), text=txt, parse_mode="HTML")
+
+
+def tracker_loop():
+    while not STOP.wait(45):
+        try:
+            with LOCK:
+                opens = [t for t in STATE.get("trades", []) if t["status"] == "open"]
+            for tr in opens:
+                track_trade(tr)
+                time.sleep(0.2)
+        except Exception:
+            log("tracker error", traceback.format_exc()[-300:])
+
+
+def _pf(rs):
+    w = sum(x for x in rs if x > 0)
+    lo = -sum(x for x in rs if x < 0)
+    return "∞" if lo == 0 and w > 0 else (f"{w / lo:.2f}" if lo > 0 else "—")
+
+
+def trades_screen(cid, mode="stat", days=0):
+    cid = str(cid)
+    with LOCK:
+        mine = [dict(t) for t in STATE.get("trades", []) if t["chat"] == cid]
+    op = [t for t in mine if t["status"] == "open"]
+    now = time.time()
+    cl = [t for t in mine if t["status"] == "closed" and (days == 0 or t["t_close"] >= now - days * 86400)]
+    nav = [[b("📂 Открытые", "t:open"), b("🗂 История", "t:hist")],
+           [b("📊 Всё время", "t:stat:0"), b("30 дней", "t:stat:30"), b("7 дней", "t:stat:7")],
+           [b("⬅️ Назад", "m:main")]]
+    if mode == "open":
+        if not op:
+            return "📂 <b>Открытых сделок нет.</b>", kb(nav)
+        try:
+            prices = {d["symbol"]: float(d["price"]) for d in bget("/api/v3/ticker/price")}
+        except Exception:
+            prices = {}
+        L = [f"📂 <b>Открытые сделки: {len(op)}</b>"]
+        for t in sorted(op, key=lambda x: x["t_open"])[-12:]:
+            sg = 1 if t["side"] == "short" else -1
+            px = prices.get(t["sym"])
+            fl = f"{sg * (t['entry'] - px) / abs(t['sl'] - t['entry']):+.2f}R" if px else "—"
+            L.append(f"{'🔴' if sg == 1 else '🟢'} <b>{esc(t['sym'])}</b> {t['side'].upper()} · {MODEL_NAME[t['model']].split(' · ')[0]} · {tfl(t['tf'])}\n"
+                     f"   вход <code>{fp(t['entry'])}</code> · сейчас <code>{fp(px) if px else '—'}</code> · <b>{fl}</b> · TP1 {'✅' if t['tp1_hit'] else '—'} · SL <code>{fp(t['sl_cur'])}</code>")
+        return "\n".join(L), kb(nav)
+    if mode == "hist":
+        allc = sorted([t for t in mine if t["status"] == "closed"], key=lambda x: x["t_close"])[-10:]
+        if not allc:
+            return "🗂 <b>История пуста.</b> Закрытых сделок пока нет.", kb(nav)
+        L = ["🗂 <b>Последние закрытые сделки</b>"]
+        for t in reversed(allc):
+            ic = "✅" if t["r"] > 0 else ("❌" if t["r"] < 0 else "➖")
+            L.append(f"{ic} {esc(t['sym'])} {t['side'].upper()} · {MODEL_NAME[t['model']].split(' · ')[0]} · {t['outcome']} · <b>{t['r']:+.2f}R</b> · "
+                     f"{datetime.fromtimestamp(t['t_close'], timezone.utc):%d.%m %H:%M} UTC")
+        return "\n".join(L), kb(nav)
+    per = "за всё время" if days == 0 else f"за {days} дн."
+    if not cl:
+        return f"📊 <b>Статистика {per}</b>\nЗакрытых сделок пока нет. Открытых: {len(op)}.", kb(nav)
+    rs = [t["r"] for t in cl]
+    wins = sum(1 for x in rs if x > 0)
+    loss = sum(1 for x in rs if x < 0)
+    flat = len(rs) - wins - loss
+    tp1 = sum(1 for t in cl if t["tp1_hit"])
+    tp2 = sum(1 for t in cl if t["outcome"] == "TP2")
+    sls = sum(1 for t in cl if t["outcome"] == "SL")
+    eq = np.cumsum([t["r"] for t in sorted(cl, key=lambda x: x["t_close"])])
+    dd = float((np.maximum.accumulate(eq) - eq).max())
+    L = [f"📊 <b>Статистика {per}</b>",
+         f"Закрыто: <b>{len(cl)}</b> · открыто: {len(op)}",
+         f"✅ плюс: <b>{wins}</b> · ❌ минус: <b>{loss}</b> · ➖ ноль: {flat}",
+         f"Win-rate: <b>{wins / len(cl) * 100:.0f}%</b> · дошли до TP1: {tp1 / len(cl) * 100:.0f}% · до TP2: {tp2 / len(cl) * 100:.0f}% · стопов: {sls}",
+         f"Итого: <b>{sum(rs):+.2f}R</b> · средняя: {sum(rs) / len(rs):+.2f}R · PF: {_pf(rs)} · макс. просадка: {dd:.1f}R",
+         f"Лучшая: {max(rs):+.2f}R · худшая: {min(rs):+.2f}R", "", "<b>По моделям</b>"]
+    for m in ("mps_a", "mps_b", "m1"):
+        mr = [t["r"] for t in cl if t["model"] == m]
+        if mr:
+            L.append(f"• {MODEL_NAME[m].split(' · ')[0]} ({MODEL_NAME[m].split(' · ')[1]}): {len(mr)} сд · win {sum(1 for x in mr if x > 0) / len(mr) * 100:.0f}% · {sum(mr):+.2f}R")
+    L += ["", "<i>R — размер риска одной сделки (стоп = −1R). Учёт без комиссий. Результаты — по расчёту бота: TP1 забирает 50%, остаток в безубыток/TP2.</i>"]
+    return "\n".join(L), kb(nav)
+
+
+def start_backtest(chat_id, symbols=20, days=180, cfg=None):
+    repo, tok = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if not repo or not tok:
+        return False, "Бэктест запускается только когда бот работает на GitHub Actions (нужны GH_TOKEN и репозиторий)."
+    cfg = cfg or dict(DEFAULTS)
+    inputs = {"symbols": str(symbols), "days": str(days), "tfs": ",".join(cfg["tfs"]), "ltf_mode": cfg["ltf_mode"],
+              "models": ",".join(cfg["models"]), "min_rr": str(cfg["min_rr"]), "fee": "0.1", "chat_id": str(chat_id)}
+    try:
+        r = requests.post(f"https://api.github.com/repos/{repo}/actions/workflows/backtest.yml/dispatches",
+                          headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"},
+                          json={"ref": os.environ.get("GITHUB_REF_NAME", "main"), "inputs": inputs}, timeout=20)
+        if r.status_code == 204:
+            return True, (f"🧪 Бэктест запущен: {symbols} монет, {days} дн., TF {', '.join(tfl(t) for t in cfg['tfs'])}.\n"
+                          "Отчёт, график и CSV придут сюда через несколько минут.")
+        return False, f"Не удалось запустить бэктест: {r.status_code} {r.text[:120]}"
+    except Exception as e:
+        return False, f"Ошибка запуска: {str(e)[:100]}"
+
 # ----------------------------------------------------------------------------
 # ОБРАБОТКА ОБНОВЛЕНИЙ
 # ----------------------------------------------------------------------------
@@ -1059,6 +1241,21 @@ def handle_message(m):
     elif text.startswith("/scan"):
         tg("sendMessage", chat_id=chat["id"], text="🔍 Сканирую, это займёт до минуты…")
         threading.Thread(target=manual_scan, args=(chat["id"],), daemon=True).start()
+    elif text.startswith(("/trades", "/stats")):
+        t, mk = trades_screen(chat["id"], "stat", 0)
+        tg("sendMessage", chat_id=chat["id"], text=t, parse_mode="HTML", reply_markup=mk)
+    elif text.startswith("/open"):
+        t, mk = trades_screen(chat["id"], "open")
+        tg("sendMessage", chat_id=chat["id"], text=t, parse_mode="HTML", reply_markup=mk)
+    elif text.startswith("/history"):
+        t, mk = trades_screen(chat["id"], "hist")
+        tg("sendMessage", chat_id=chat["id"], text=t, parse_mode="HTML", reply_markup=mk)
+    elif text.startswith("/backtest"):
+        nums = [x for x in text.split()[1:] if x.isdigit()]
+        sy = min(max(int(nums[0]), 5), 100) if nums else 20
+        dy = min(max(int(nums[1]), 30), 720) if len(nums) > 1 else 180
+        ok, msg = start_backtest(chat["id"], sy, dy, cfg_of(ch))
+        tg("sendMessage", chat_id=chat["id"], text=msg)
     elif text.startswith("/status"):
         tg("sendMessage", chat_id=chat["id"], text=status_text(), parse_mode="HTML")
     elif text.startswith("/help"):
@@ -1102,6 +1299,15 @@ def handle_callback(q):
         note = "Сканирую…"
         threading.Thread(target=manual_scan, args=(cid,), daemon=True).start()
         t, mk = main_screen(ch)
+    elif data == "m:bt":
+        ok, msg = start_backtest(cid, 20, 180, cfg_of(ch))
+        tg("sendMessage", chat_id=cid, text=msg)
+        note = "Запускаю" if ok else "Не получилось"
+        t, mk = main_screen(ch)
+    elif parts[0] == "t":
+        t, mk = trades_screen(cid, parts[1], int(parts[2]) if len(parts) > 2 else 0)
+        if parts[1] == "stat":
+            parts = ["t"]
     elif parts[0] == "o" and parts[1] in SETTINGS_UI:
         t, mk = option_screen(ch, parts[1])
     elif parts[0] == "v" and parts[1] in SETTINGS_UI:
@@ -1164,7 +1370,13 @@ def main():
         sys.exit(1)
     log(f"start, run for {RUN_HOURS} h")
     load_state()
-    threads = [threading.Thread(target=scanner_loop, daemon=True), threading.Thread(target=sync_loop, daemon=True)]
+    tg("setMyCommands", commands=[
+        {"command": "menu", "description": "Главное меню"}, {"command": "settings", "description": "Настройки"},
+        {"command": "scan", "description": "Сканировать сейчас"}, {"command": "trades", "description": "Статистика сделок"},
+        {"command": "open", "description": "Открытые сделки"}, {"command": "history", "description": "История сделок"},
+        {"command": "backtest", "description": "Бэктест: /backtest 20 180"}, {"command": "status", "description": "Статус бота"}])
+    threads = [threading.Thread(target=scanner_loop, daemon=True), threading.Thread(target=sync_loop, daemon=True),
+               threading.Thread(target=tracker_loop, daemon=True)]
     for t in threads:
         t.start()
     try:
