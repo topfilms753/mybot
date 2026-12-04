@@ -1,0 +1,45 @@
+name: orderflow-bot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"      # страховка: если цепочка оборвалась, поднимет заново
+
+concurrency:
+  group: orderflow-bot
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore state (settings, journal)
+        uses: actions/cache@v4
+        with:
+          path: state
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+      - name: Run bot (~5.7h)
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          RUN_MINUTES: "340"
+        run: python -m orderflow_bot.main
+      - name: Chain next run
+        if: success() || failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 20
+          gh workflow run orderflow.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.ref_name }}"
